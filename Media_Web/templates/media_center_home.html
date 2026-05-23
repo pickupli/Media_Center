@@ -1,0 +1,324 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <!-- 引入样式 -->
+    <meta charset="UTF-8">
+    <style>
+          html,body{
+              width: 100%;
+              height: 99%;
+          }
+        .el-pager li {
+            font-size:30px !important;
+            padding: 12px 30px 12px 30px !important;
+            height: 50px !important;
+            min-width: 60px;
+        }
+        .el-pagination button {
+            padding-left: 30px !important;
+            padding-right: 30px !important;
+            height: 50px !important;
+        }
+        .el-pagination button i{
+            font-size: 30px !important;
+        }
+        .el-pagination span{
+            font-size: 30px !important;
+            color:#dddddd !important;
+            padding: 12px 30px 12px 30px !important;
+            height: 50px !important;
+        }
+        .el-checkbox__label{
+            font-size: 30px !important;
+            line-height: 35px !important;
+        }
+        .el-checkbox__input{
+            margin-bottom: 10px !important;
+        }
+        .el-checkbox-button__inner{
+            font-size: 20px !important;
+        }
+    </style>
+    {% include 'include/style.html' %}
+    <title>涅槃媒体中心</title>
+</head>
+<body onload="page_init()">
+<div style="width:100%;height:100%;padding: 0px 5px 0px 5px;">
+    <div id="media_config_vue" style="width: 100%;" valign="middle">
+        <i style="color:orange;font-size:50px;left:5px;top:5px;" class="el-icon-video-camera"></i>
+        <span style="color:orange;font-size: 40px;font-weight: bold;">媒体中心</span>
+        <i style="color:orange;font-size:40px;float: right;margin-right: 5px;margin-top: 5px;" @click="show_admin" class="el-icon-s-tools"></i>
+        <i style="color:orange;font-size:40px;float: right;margin-right: 5px;margin-top: 5px;" @click="show_config" class="el-icon-folder-add"></i>
+        <i style="color:orange;font-size:40px;float: right;margin-right: 5px;margin-top: 5px;" @click="show_artist" class="el-icon-user-solid"></i>
+
+        <div style="width:100%;">
+            <el-dialog title="媒体中心配置" width="98%" @opened="refresh_config" :visible.sync="config_visibility_dict.show">
+                <el-table :data="all_base_list" border>
+                    <el-table-column  property="id_base_path" label="编号" width="50"></el-table-column>
+                    <el-table-column property="base_path" label="根目录" width="200"></el-table-column>
+                    <el-table-column property="comment_path" label="备注"></el-table-column>
+                    <el-table-column  label="操作" width="260px" label-style="background:yellow;" align="right"  >
+                        <template slot="header" slot-scope="scope">
+                            <el-button type="primary" size="mini" style="float: right;" @click="show_new_base_path" >新增</el-button>
+                        </template>
+                        <template slot-scope="scope">
+                            <el-button type="success" size="mini" @click="browse_base_path(scope.row)">同步媒体</el-button>
+                            <el-button type="primary" size="mini" @click="show_edit_base_path(scope.row)">编辑</el-button>
+                            <el-button type="danger" size="mini" @click="del_base_path(scope.row)">删除</el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+            </el-dialog>
+            <el-dialog append-to-body title="新增根目录" width="98%" :visible.sync="new_base_visibility_dict.show">
+                <el-descriptions :column="2" title="根目录信息" border>
+                    <el-descriptions-item label-style="align:right;width:100px;" content-style="width:250px;" label="根目录">
+                        <el-input size="medium" v-model="new_base_path" placeholder="根目录" ></el-input>
+                    </el-descriptions-item>
+                    <el-descriptions-item label-style="align:right;"  label="备注">
+                        <el-input size="medium" v-model="new_base_memo" placeholder="备注" ></el-input>
+                    </el-descriptions-item>
+                    <el-descriptions-item span="2" label="">
+                        <el-button type="success" @click="submit_new_base_path">提&nbsp;&nbsp;交</el-button>
+                    </el-descriptions-item>
+                </el-descriptions>
+            </el-dialog>
+            <el-dialog append-to-body title="编辑根目录" width="98%" :visible.sync="modify_base_visibility_dict.show">
+                <el-descriptions :column="2" title="根目录信息" border>
+                    <el-descriptions-item label-style="align:right;width:100px;" content-style="width:250px;" label="根目录">
+                        <el-input size="medium" v-model="target_base_path.base_path" placeholder="根目录" ></el-input>
+                    </el-descriptions-item>
+                    <el-descriptions-item label-style="align:right;"  label="备注">
+                        <el-input size="medium" v-model="target_base_path.comment_path" placeholder="备注" ></el-input>
+                    </el-descriptions-item>
+                    <el-descriptions-item span="2" label="">
+                        <el-button type="success" @click="submit_edit_base_path">提&nbsp;&nbsp;交</el-button>
+                    </el-descriptions-item>
+                </el-descriptions>
+            </el-dialog>
+        </div>
+        <artist-component :visibility_dict="artist_visibility_dict"></artist-component>
+        <el-divider></el-divider>
+    </div>
+    <div id="media_center_div" style="font-size: 30px;">
+        <table  :style="{width: '100%',fontSize:is_mobile ? '40px':'20px',minHeight:'100%'}">
+            <tr style="height:20px;">
+                <td style="background: rgb(245, 245, 245);" valign="top">
+                    <media-editor></media-editor>
+                    <div   >
+                        <i style="left:5px;top:2px;color: rgb(144, 147, 153);" class="el-icon-location"></i>
+                        <span style="color:rgb(144, 147, 153);margin-left: 10px;;">地区分类</span>
+                        <span style="margin-left: 10px;">
+                            <el-checkbox :indeterminate="all_region_switch" size="medium" v-model="all_region_switch"  @change="handleCheckAllRegion">
+                                {[all_region_switch ?'取消全选': '全选']}
+                            </el-checkbox>
+                        </span>
+                        <div style="width:100%;margin-top:10px;padding-left:3px;" >
+                            <el-checkbox-group v-model="target_region_list" @change="filter_changed" size="medium">
+                                <el-checkbox-button v-for="buf_r in region_list" :label="buf_r.id_region"  :key="buf_r.id_region">{[buf_r.name_region]}</el-checkbox-button>
+                            </el-checkbox-group>
+                        </div>
+                    </div>
+                    <el-divider></el-divider>
+                </td>
+            </tr>
+            <tr style="height:20px;">
+                <td style="background: rgb(245, 245, 245);" valign="top">
+                    <i style="left:5px;top:2px;color: rgb(144, 147, 153);" class="el-icon-view"></i>
+                    <span style="color:rgb(144, 147, 153);margin-left: 10px;;">类型分类</span>
+                        <span style="margin-left: 10px;">
+                            <el-checkbox :indeterminate="all_category_switch" size="medium" v-model="all_category_switch"   @change="handleCheckAllCategory">
+                                {[all_category_switch ?'取消全选': '全选']}
+                            </el-checkbox>
+                        </span>
+                    <div style="width:100%;margin-top:10px;padding-left:3px;" >
+                        <el-checkbox-group v-model="target_category_list" @change="filter_changed" size="medium">
+                            <el-checkbox-button v-for="buf_r in category_list" :label="buf_r.id_category"  :key="buf_r.id_region">{[buf_r.name_category]}</el-checkbox-button>
+                        </el-checkbox-group>
+                    </div>
+                    <el-divider></el-divider>
+                </td>
+            </tr>
+            <tr style="height:20px;">
+                <td style="background: rgb(245, 245, 245);" valign="top">
+                    <i style="left:5px;top:2px;color: rgb(144, 147, 153);" class="el-icon-date"></i>
+                    <span style="color:rgb(144, 147, 153);margin-left: 10px;;">年代</span>
+                        <span style="margin-left: 10px;">
+                            <el-checkbox :indeterminate="all_year_switch" size="medium" v-model="all_year_switch"   @change="handleCheckAllYear">
+                                {[all_year_switch ?'取消全选': '全选']}
+                            </el-checkbox>
+                        </span>
+                    <div style="width:100%;margin-top:10px;padding-left:3px;" >
+                        <el-checkbox-group v-model="target_year_list" @change="filter_changed" size="medium">
+                            <el-checkbox-button v-for="buf_r in year_list" :label="buf_r" size="medium" :key="buf_r.caption">{[buf_r.caption]}</el-checkbox-button>
+                        </el-checkbox-group>
+                    </div>
+                    <el-divider></el-divider>
+                </td>
+            </tr>
+            <tr style="height:20px;">
+                <td style="background: rgb(245, 245, 245);" valign="top">
+                    <i style="left:5px;top:2px;color: rgb(144, 147, 153);" class="el-icon-warning-outline"></i>
+                    <span style="color:rgb(144, 147, 153);margin-left: 10px;;">状态</span>
+                    <div style="width:100%;margin-top:10px;padding-left:3px;" >
+                        <el-checkbox-group v-model="tag_list" size="medium">
+                            <el-checkbox size="medium" :label="0">未标记</el-checkbox>
+                            <el-checkbox size="medium" :label="1">已标记</el-checkbox>
+                        </el-checkbox-group>
+                    </div>
+                    <el-divider></el-divider>
+                </td>
+            </tr>
+            <tr style="height:40px;">
+                <td style="background: rgb(245, 245, 245);padding-bottom:5px;" valign="middle">
+                    <i style="font-size:20px;left:5px;color: rgb(144, 147, 153);margin-top: 5px;" class="el-icon-magic-stick"></i>
+                    <span style="width:200px;margin-top:10px;margin-left:10px;" >
+                        <el-input style="width:200px;" @change="keyword_changed" v-model.trim="keyword" :clearable="true" @keyup.enter.native="list_media" placeholder="关键字"></el-input>
+                    </span>
+                    <span style="width:200px;margin-top:10px;margin-left:10px;" >
+                        <el-button type="primary" size="medium" @click="list_media" plain style="font-size: 30px;">筛选</el-button>
+                    </span>
+                    <span style="float:right;">
+                        <el-button v-if="freshing_media_index_indicator==0" style="font-size: 30px;margin-right: 10px;" @click="refreshing_media_index" icon="el-icon-set-up" title="重新计算索引" circle ></el-button>
+                        <i v-if="freshing_media_index_indicator>0" style="font-size: 30px;margin-right: 10px;" class="el-icon-loading" circle ></i>
+                        <span v-if="freshing_media_index_indicator>0" style="font-size: 20px;margin-right: 10px;"  >{[freshing_media_index_indicator]}</span>
+                    </span>
+                    <el-divider></el-divider>
+                </td>
+            </tr>
+            <tr>
+                <td style="" align="center" valign="top">
+                    <el-table v-if="!is_mobile"  width="100%" :data="media_list" border>
+                        <el-table-column conten-style="padding:2px 5px 2px 5px;" label="媒体名" width="260">
+                            <template slot-scope="scope">
+                                <table style="width:100%;">
+                                    <tr style="background: transparent;"><td><span style="color:#909399;margin-right:3px;font-size: 8px;"  v-for="buf_r in scope.row.regions" :key="buf_r.id_region">{[buf_r.name_region]}</span></td></tr>
+                                    <tr style="background: transparent;"><td style="font-size:14px;color: #409EFF;">{[scope.row.name_media]}</td></tr>
+                                    <tr style="background: transparent;"><td style="color: green;font-size: 8px;" align="right">{[scope.row.create_year]}</td></tr>
+                                </table>
+                            </template>
+                        </el-table-column>
+                        <el-table-column label-style="" header-align="center" align="center" content-style="text-align:center;align:center;" label="介绍" width="80">
+                            <template slot-scope="scope">
+                                <el-button circle plain type="success" icon="el-icon-notebook-2" v-if="scope.row.douban_id!=0" @click="open_douban(scope.row.douban_id,scope.row.name_media)"  ></el-button>
+                            </template>
+                        </el-table-column>
+                        <el-table-column v-if="false" property="file_name_media" :show-overflow-tooltip="true" label="文件名" width="200"></el-table-column>
+                        <el-table-column  label="地址">
+                            <template slot-scope="scope">
+                                <table style="width: 100%;background: transparent;">
+                                    <tr style="background: transparent;">
+                                        <td>
+                                            <span><el-tag type="warning" style="margin-right: 3px;"  v-for="buf_d in scope.row.directors" :key="buf_d.id_artist">{[buf_d.name_artist]}</el-tag></span>
+                                            <span><el-tag type="primary" style="margin-right: 3px;"  v-for="buf_a in scope.row.actors" :key="buf_a.id_artist">{[buf_a.name_artist]}</el-tag></span>
+                                        </td>
+                                        <td align="right" style="font-size: 12px;color: #409EFF;">{[scope.row.m_size_media]}</td>
+                                    </tr>
+                                    <tr style="background: transparent;">
+                                        <td colspan="2">{[scope.row.path_media]}</td>
+                                    </tr>
+                                </table>
+                            </template>
+                        </el-table-column>
+                        <el-table-column width="60" label="标记">
+                            <template slot-scope="scope">
+                                <span :style="{color:scope.row.tag!=1 ? '#F56C6C':'#67C23A'}">{[scope.row.tag_name]}</span>
+                            </template>
+                        </el-table-column>
+                        <el-table-column property="media_format" :show-overflow-tooltip="true"  width="300" :show-overflow-tooltip="true"	 label="格式">
+                            <template slot-scope="scope">
+                                <table style="width: 100%;background: transparent;">
+                                    <tr style="background: transparent;">
+                                        <td>
+                                            <el-tag type="primary" size="mini" style="margin-right: 3px;"  v-for="buf_a in scope.row.categorys" :key="buf_a.id_category">{[buf_a.name_category]}</el-tag>
+                                        </td>
+                                    </tr>
+                                    <tr style="background: transparent;">
+                                        <td style="font-size: 9px;color: #1b6d85;">{[scope.row.media_format]}</td>
+                                    </tr>
+                                </table>
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="操作" width="150px" label-style="background:yellow;" align="center"  >
+                            <template slot-scope="scope">
+                                <el-button type="primary" size="mini" @click="show_edit_media(scope.row)">编辑</el-button>
+                                <el-button type="danger" size="mini" @click="del_media(scope.row)">删除</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                    <div v-if="is_mobile" class="infinite-list-wrapper" style="overflow:visible">
+                            <div v-for="buf_m in media_list" >
+                                    <el-descriptions :column="2" border style="width:100%">
+                                      <el-descriptions-item span=2 label-style="width:120px;font-size:20px;font-weight:bold;" content-style="font-size:30px;color:#909399;word-break:break-all;" label="媒体名:">
+                                          {[buf_m.name_media]}
+                                            <el-button style="float:right;" circle plain type="success" icon="el-icon-notebook-2" v-if="buf_m.douban_id!=0" @click="open_douban(buf_m.douban_id,buf_m.name_media)"  ></el-button>
+                                            <span style="float:right;color:#67C23A;font-size:22px;margin: 8px 10px 0px 0px;">{[buf_m.create_year]}</span>
+                                      </el-descriptions-item>
+                                      <el-descriptions-item span=2 label-style="width:120px;font-size:20px;font-weight:bold;" content-style="" label="演职员">
+                                          <span><el-tag type="warning" style="margin-right: 3px;font-weight:bold;font-size: 20px;"  v-for="buf_d in buf_m.directors" :key="buf_d.id_artist">{[buf_d.name_artist]}</el-tag></span>
+                                          <span><el-tag type="primary" style="margin-right: 3px;font-weight:bold;font-size: 20px;"  v-for="buf_a in buf_m.actors" :key="buf_a.id_artist">{[buf_a.name_artist]}</el-tag></span>
+                                      </el-descriptions-item>
+                                      <el-descriptions-item label-style="width:120px;font-size:20px;font-weight:bold;" content-style="" label="格式">{[buf_m.media_format]}</el-descriptions-item>
+                                      <el-descriptions-item label-style="width:120px;font-size:20px;font-weight:bold;text-align:right;" content-style="width:200px;font-size:20px;color:green;" label="文件大小:">{[buf_m.m_size_media]}</el-descriptions-item>
+                                      <el-descriptions-item span=2 label-style="width:120px;font-size:20px;font-weight:bold;" content-style="font-size: 20px;" label="分类:" >
+                                            <el-tag type="success" size="medium" style="margin-right: 3px;font-weight:bold;font-size: 20px;" effect="plain" v-for="buf_a in buf_m.categorys" :key="buf_a.id_category">{[buf_a.name_category]}</el-tag>
+                                            <span style="float:right;">
+                                                <span style="margin-right:3px;font-size:25px;color: #409EFF;"  v-for="buf_r in buf_m.regions" :key="buf_r.id_region">{[buf_r.name_region]}</span>
+                                            </span>
+                                      </el-descriptions-item>
+                                      <el-descriptions-item span=2 label-style="width:120px;font-size:25px;font-weight:bold;" content-style="font-size: 20px;word-break:break-all;" label="地址:" >
+                                          <span style="color:#E6A23C;">{[buf_m.base_path]}</span> {[buf_m.path_media]}
+                                      </el-descriptions-item>
+                                    </el-descriptions>
+                                    <div style="background:#f0f0f0;height:5px;" class="clearfloat"></div>
+                            </div>
+                    </div>
+                    <el-drawer
+                      :title="drawer_title"
+                      :visible.sync="drawer_visibility"
+                      direction="btt"
+                      size="98%"
+                    >
+                        <iframe style="height: 100%;width:100%" :src="drawer_url"></iframe>
+                    </el-drawer>
+                    <el-pagination background
+                        style="float:right;"
+                        :pager-count="5"
+                        layout="total, prev, pager, next"
+                        :current-page.sync="media_page_num"
+                        @current-change="goto_page"
+                        @prev-click="goto_page"
+                        @next-click="goto_page"
+                        :page-size="page_size"
+                        :total="total_media_size">
+                    </el-pagination>
+                </td>
+            </tr>
+        </table>
+        <div style="height:20px;" class="clearfloat"></div>
+        <media-editor
+                :visibilit_dict = "modify_media_visibility"
+                :src_media_info ="modify_media_info"
+                :category_list = "category_list"
+                :region_list = "region_list"
+                :modify_callback = "list_media"
+        >
+        </media-editor>
+        <span style="color: #2e6da4;">{[user_agent]}</span>
+    </div>
+</div>
+
+</body>
+    {% include 'include/js.html' %}
+    <script src="{% static "js/media_editor_component.js" %}"></script>
+    <script src="{% static "js/artist_component.js" %}"></script>
+
+    <script src="{% static "js/media_center.js" %}"></script>
+    <script src="{% static "js/media_config.js" %}"></script>
+
+    <script>
+        function page_init(){
+        }
+    </script>
+</html>

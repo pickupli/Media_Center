@@ -1,0 +1,34 @@
+
+# Copyright 2021 pickup
+FROM centos:centos7
+MAINTAINER pickup
+COPY ./Media_Web/config/bashrs.txt ~/.bashrc
+COPY ./Media_Web/config/requirements.txt /home/media_web/conf/
+ADD ./Media_Web/config/sqlite-autoconf.tar.gz /home/media_web/conf/
+#COPY ./Media_Web/config/uwsgi.ini /home/media_web/conf/
+
+RUN   yum install -y gcc gcc-c++ epel-release make  && \
+	yum install -y git python3 python3-devel python3-setuptools python3-pip zlib zlib-devel  supervisor&& \ 
+	yum install -y openssl-devel && \
+	yum install -y vim  &&  \
+	yum install -y net-tools  &&  \
+	yum install -y telnet  && \
+    pip3 install uwsgi -i https://mirrors.aliyun.com/pypi/simple/ && \
+    pip3 install -r /home/media_web/conf/requirements.txt -i https://mirrors.aliyun.com/pypi/simple/ 
+
+RUN yum install kde-l10n-Chinese -y
+RUN yum install glibc-common -y
+RUN localedef -c -f UTF-8 -i zh_CN zh_CN.utf8
+ENV LC_ALL zh_CN.UTF-8
+
+#COPY ./config/media-center-supervisor.conf /etc/supervisor/conf.d/
+
+WORKDIR /home/media_web/conf/sqlite-autoconf-3270200 
+RUN ./configure
+RUN make && make install
+RUN mv /usr/bin/sqlite3  /usr/bin/sqlite3_old
+RUN ln -s /usr/local/bin/sqlite3   /usr/bin/sqlite3
+RUN mv /usr/lib64/libsqlite3.so.0 /usr/lib64/libsqlite3.so.0_old
+RUN cp /usr/local/lib/libsqlite3.so.0 /usr/lib64/libsqlite3.so.0
+CMD ["supervisord","-c","/home/media_web/config/media-center-supervisor.ini","-n"]
+#CMD ["/bin/bash","-n"]

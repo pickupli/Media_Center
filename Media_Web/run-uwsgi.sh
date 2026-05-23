@@ -1,0 +1,1 @@
+uwsgi /home/media_web/Media_Center_Project/uwsgi.ini

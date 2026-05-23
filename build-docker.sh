@@ -1,0 +1,1 @@
+docker build . -f  -t media_web:v1

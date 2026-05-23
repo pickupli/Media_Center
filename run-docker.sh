@@ -1,0 +1,1 @@
+docker run -itd -p8000:8000 --restart=always --name='media_webapp' -v /volume1/docker/Media_Center/Media_Web:/home/media_web -v /volume4/Media-Lake-1:/Media-Lake-1  media_web:v1 

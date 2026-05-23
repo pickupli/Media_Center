@@ -1,0 +1,3 @@
+#docker run -itd -p8000:8000 --name='media_webapp' -v /home/svn-repo/python-projects/Branch_CRM_Project/crm_static:/home/crm_web/crm_static -v /home/svn-repo/python-projects/Branch_CRM_Project/crm_medias:/home/crm_web/crm_medias media_web:v1
+docker run -itd -p8000:8000 --name='media_webapp'  media_web:v1
+docker run -itd -p8000:8000 --name='media_webapp' -v /home/media_web/Branch_CRM_Project/crm_static:/home/crm_web/crm_static -v /home/svn-repo/python-projects/Branch_CRM_Project/crm_medias:/home/crm_web/crm_medias media_web:v1

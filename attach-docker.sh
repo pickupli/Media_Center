@@ -1,0 +1,1 @@
+docker exec -it  media_webapp /bin/bash

@@ -1,0 +1,9 @@
+Dockerfile 是编译配置文件
+
+run-docker 是启动docker 文件
+
+然后
+
+attach-docker 进入docker系统
+
+进入/home/media_web/ run-uwsgi.sh 启动uwsgi

@@ -1,0 +1,5 @@
+django
+django-guardian
+beautifulsoup4
+lxml
+html5
